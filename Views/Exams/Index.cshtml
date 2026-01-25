@@ -181,7 +181,7 @@
     updateFormFromParams();
     fetchTable();
 
-    // Triple-click title to enable admin session.
+    // Kolm klikki pealkirjal avab admin parooli küsimise.
     let clickCount = 0;
     const title = document.getElementById('page-title');
     if (title) {
@@ -189,9 +189,27 @@
             clickCount += 1;
             if (clickCount === 3) {
                 clickCount = 0;
-                const response = await fetch('/Exams/EnableAdmin', { method: 'POST' });
+                const input = prompt('Sisesta admin parool:');
+                if (input === null) {
+                    return;
+                }
+                // Lihtne "krüpto": salvestame 1234 kui 2345 ja teeme dekodeerimise kliendis.
+                const encrypted = '2345';
+                const decrypted = encrypted.split('').map(ch => String.fromCharCode(ch.charCodeAt(0) - 1)).join('');
+                if (input !== decrypted) {
+                    alert('Vale parool.');
+                    return;
+                }
+
+                const response = await fetch('/Exams/EnableAdmin', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password: input })
+                });
                 if (response.ok) {
                     window.location.href = '/Exams/Profile';
+                } else {
+                    alert('Admin sisselogimine ebaõnnestus.');
                 }
             }
             setTimeout(() => {

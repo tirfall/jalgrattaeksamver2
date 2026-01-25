@@ -25,6 +25,7 @@ public class ExamsApiController : ControllerBase
     {
         var query = _db.Exams.AsNoTracking();
 
+        // Filtreerime nime järgi (eksamineerija või õpilane).
         if (!string.IsNullOrWhiteSpace(name))
         {
             query = query.Where(exam =>
@@ -32,11 +33,14 @@ public class ExamsApiController : ControllerBase
                 exam.StudentName.Contains(name));
         }
 
-        if (!string.IsNullOrWhiteSpace(date))
+        // Filtreerime kuupäeva järgi (yyyy-MM-dd). Kui parsimine ebaõnnestub, jätame filtri vahele.
+        if (!string.IsNullOrWhiteSpace(date) && DateTime.TryParse(date, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var parsedDate))
         {
-            query = query.Where(exam => exam.ExamDate.ToString("yyyy-MM-dd").Contains(date));
+            var nextDay = parsedDate.Date.AddDays(1);
+            query = query.Where(exam => exam.ExamDate >= parsedDate.Date && exam.ExamDate < nextDay);
         }
 
+        // Sorteerime valitud veeru järgi.
         var sortKey = (sort ?? "id").ToLowerInvariant();
         var sortOrder = (order ?? "asc").ToLowerInvariant() == "desc" ? "desc" : "asc";
 
@@ -51,6 +55,7 @@ public class ExamsApiController : ControllerBase
             _ => sortOrder == "asc" ? query.OrderBy(exam => exam.LegacyId) : query.OrderByDescending(exam => exam.LegacyId)
         };
 
+        // Teisendame andmebaasi read API jaoks sobivasse DTO-sse.
         var rows = await query.Select(exam => new ExamRowDto
         {
             Id = exam.LegacyId,
@@ -62,6 +67,7 @@ public class ExamsApiController : ControllerBase
             Email = exam.Email
         }).ToListAsync();
 
+        // Tagastame tabeli andmed koos filtri/sort info'ga.
         return Ok(new
         {
             data = rows,
@@ -75,6 +81,7 @@ public class ExamsApiController : ControllerBase
     [HttpGet("export-json")]
     public async Task<IActionResult> ExportJson()
     {
+        // JSON eksport kogu tabelist.
         var rows = await _db.Exams.AsNoTracking().OrderBy(exam => exam.LegacyId).ToListAsync();
         var payload = rows.Select(exam => new ExamRowDto
         {
@@ -96,11 +103,13 @@ public class ExamsApiController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> CreateExam([FromBody] ExamRowDto payload)
     {
+        // Admin kontroll enne kirjutamist.
         if (!IsAdmin())
         {
             return Forbid();
         }
 
+        // Loome uue eksami kirje.
         var exam = new Exam
         {
             LegacyId = payload.Id,
@@ -121,6 +130,7 @@ public class ExamsApiController : ControllerBase
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> DeleteExam(int id)
     {
+        // Admin kontroll enne kustutamist.
         if (!IsAdmin())
         {
             return Forbid();
@@ -137,6 +147,7 @@ public class ExamsApiController : ControllerBase
         return Ok(new { message = "Eksami kustutamine õnnestus." });
     }
 
+    // Admin olek sessioonist.
     private bool IsAdmin()
     {
         return HttpContext.Session.GetString("IsAdmin") == "true";
