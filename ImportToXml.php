@@ -11,6 +11,7 @@
 
 <p id="message" class="message" style="text-align:center;"></p>
 
+<!-- JSON faili üleslaadimine, mis saadetakse API-le. -->
 <form id="import-form" enctype="multipart/form-data">
     <input class="export-button" type="file" name="jsonFile" accept="application/json" required>
     <button class="export-button" type="submit">Teisenda</button>
@@ -19,6 +20,7 @@
 <button class="back-button" onclick="history.back()">Tagasi</button>
 
 <script>
+    // Saadame JSON faili API import endpointi ja kuvame sõnumi.
     const form = document.getElementById('import-form');
     const message = document.getElementById('message');
 

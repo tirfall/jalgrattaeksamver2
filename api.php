@@ -1,8 +1,10 @@
 <?php
 declare(strict_types=1);
 
+// XML fail, millest API loeb ja kuhu import kirjutab.
 $xmlFile = __DIR__ . '/XML/eksamid.xml';
 
+// Ühtne JSON vastus igale API tegevusele.
 function respondJson(array $payload, int $statusCode = 200): void
 {
     http_response_code($statusCode);
@@ -11,6 +13,7 @@ function respondJson(array $payload, int $statusCode = 200): void
     exit;
 }
 
+// Laeb XML faili või tagastab 404 veateate.
 function loadXml(string $xmlFile): DOMDocument
 {
     if (!file_exists($xmlFile)) {
@@ -22,6 +25,7 @@ function loadXml(string $xmlFile): DOMDocument
     return $xml;
 }
 
+// XML -> PHP massiiv (rekursiivselt).
 function xmlToArray(DOMNode $xmlNode)
 {
     $result = [];
@@ -58,6 +62,7 @@ function xmlToArray(DOMNode $xmlNode)
     return $result;
 }
 
+// PHP massiiv -> XML string (rekursiivselt).
 function arrayToXml($data, string $rootElement = 'root', int $level = 0): string
 {
     $indent = str_repeat('    ', $level);
@@ -91,12 +96,14 @@ function arrayToXml($data, string $rootElement = 'root', int $level = 0): string
     return $xml;
 }
 
+// Võtab lihtsa elemendi väärtuse.
 function getElementValue(DOMElement $element, string $tagName): string
 {
     $node = $element->getElementsByTagName($tagName)->item(0);
     return $node ? trim($node->nodeValue) : '';
 }
 
+// Võtab väärtuse XPathiga (kasutame nested nimesid).
 function getNestedValue(DOMElement $element, string $path): string
 {
     $xpath = new DOMXPath($element->ownerDocument);
@@ -104,8 +111,10 @@ function getNestedValue(DOMElement $element, string $path): string
     return trim((string) $value);
 }
 
+// action määrab, kas tagastame tabeli JSONi, ekspordi või impordi.
 $action = $_GET['action'] ?? 'table';
 
+// JSON export: loeb XML, teisendab JSONiks ja väljastab faili.
 if ($action === 'export') {
     $xml = loadXml($xmlFile);
     $xmlArray = xmlToArray($xml->documentElement);
@@ -129,11 +138,13 @@ if ($action === 'export') {
     exit;
 }
 
+// XML import: võtab JSONi ja kirjutab XML faili.
 if ($action === 'import') {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         respondJson(['error' => 'POST päring on nõutud.'], 405);
     }
 
+    // JSON saab tulla failina või raw body-na.
     $jsonContent = '';
     if (!empty($_FILES['jsonFile']['tmp_name'])) {
         $jsonContent = file_get_contents($_FILES['jsonFile']['tmp_name']);
@@ -150,6 +161,7 @@ if ($action === 'import') {
         respondJson(['error' => 'Viga: vale JSON.'], 400);
     }
 
+    // Lubame, et JSON juur võib olla kas "eksamid" või kohe "eksam".
     if (isset($arrayData['eksamid']['eksam'])) {
         $arrayData = $arrayData['eksamid'];
     }
@@ -158,6 +170,7 @@ if ($action === 'import') {
         respondJson(['error' => 'JSON-is puudub eksamite nimekiri.'], 422);
     }
 
+    // Koostame XML standardse struktuuriga.
     $xmlData = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<eksamid>\n";
     $xmlData .= arrayToXml($arrayData['eksam'], 'eksam', 1);
     $xmlData .= "</eksamid>\n";
@@ -167,6 +180,7 @@ if ($action === 'import') {
     respondJson(['status' => 'success', 'message' => 'Fail eksamid.xml edukalt uuendatud!']);
 }
 
+// Tabeli API: loeme XMLi ja filtreerime/sorteerime.
 $xml = loadXml($xmlFile);
 
 $searchName = $_GET['name'] ?? '';
@@ -174,6 +188,7 @@ $filterDate = $_GET['date'] ?? '';
 $sortColumnRaw = $_GET['sort'] ?? 'id';
 $sortOrder = $_GET['order'] ?? 'asc';
 
+// Kaardistame võimalikud sort parameetrid väljadele.
 $sortMap = [
     'id' => 'id',
     'eksamiaeg' => 'eksamiaeg',
@@ -189,6 +204,7 @@ $sortMap = [
 $sortKey = $sortMap[$sortColumnRaw] ?? 'id';
 $sortOrder = strtolower($sortOrder) === 'desc' ? 'desc' : 'asc';
 
+// Filtreerime eksamid otsingu ja kuupäeva järgi.
 $exams = [];
 foreach ($xml->getElementsByTagName('eksam') as $eksam) {
     $examinerName = getNestedValue($eksam, 'nimi/eksamineerijanimi');
@@ -213,6 +229,7 @@ foreach ($xml->getElementsByTagName('eksam') as $eksam) {
     ];
 }
 
+// Numbrilised väljad sortimiseks.
 $numericFields = ['id', 'kestvus'];
 usort($exams, function (array $a, array $b) use ($sortKey, $sortOrder, $numericFields): int {
     $aValue = $a[$sortKey] ?? '';

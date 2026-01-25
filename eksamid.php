@@ -21,6 +21,7 @@ declare(strict_types=1);
 <body>
 <h1>Exam detailid</h1>
 
+<!-- Filtri vorm hoiab valitud väärtusi URL-is ja API päringus. -->
 <form id="filter-form" method="GET">
     <div>
         <label for="name">Otsi nime järgi:</label>
@@ -36,6 +37,7 @@ declare(strict_types=1);
     <input type="hidden" id="order" name="order" value="asc">
 </form>
 
+<!-- Eksport ja import on seotud API endpointidega. -->
 <a class="export-button" href="api.php?action=export">Export to JSON</a>
 <a class="export-button" href="ImportToXml.php">Import to XML</a>
 
@@ -79,6 +81,7 @@ highlight_string(file_get_contents("ImportToXml.php"));
 </pre>
 
 <script>
+    // Loeme olemasolevad query parameetrid, et taastada filter/sort.
     const params = new URLSearchParams(window.location.search);
     const nameInput = document.getElementById('name');
     const dateInput = document.getElementById('date');
@@ -87,6 +90,7 @@ highlight_string(file_get_contents("ImportToXml.php"));
     const tableBody = document.getElementById('exam-table-body');
     const noResults = document.getElementById('no-results');
 
+    // Täidame vormi väärtused URL-ist.
     function updateFormFromParams() {
         nameInput.value = params.get('name') || '';
         dateInput.value = params.get('date') || '';
@@ -94,6 +98,7 @@ highlight_string(file_get_contents("ImportToXml.php"));
         orderInput.value = params.get('order') || 'asc';
     }
 
+    // Koostame API URL-i vastavalt filtreerimisele ja sortimisele.
     function buildApiUrl() {
         const apiParams = new URLSearchParams();
         apiParams.set('action', 'table');
@@ -104,6 +109,7 @@ highlight_string(file_get_contents("ImportToXml.php"));
         return `api.php?${apiParams.toString()}`;
     }
 
+    // Renderdame API-st saadud read tabelisse.
     function renderTable(rows) {
         tableBody.innerHTML = '';
         if (!rows.length) {
@@ -127,6 +133,7 @@ highlight_string(file_get_contents("ImportToXml.php"));
         });
     }
 
+    // Kutsume API-t ja uuendame tabeli.
     async function fetchTable() {
         const response = await fetch(buildApiUrl());
         if (!response.ok) {
@@ -138,6 +145,7 @@ highlight_string(file_get_contents("ImportToXml.php"));
         renderTable(data.data || []);
     }
 
+    // Sortimise lingid: vahetame sort/order ja laadime uuesti.
     document.querySelectorAll('th a[data-sort]').forEach(link => {
         link.addEventListener('click', event => {
             event.preventDefault();
@@ -159,6 +167,7 @@ highlight_string(file_get_contents("ImportToXml.php"));
         });
     });
 
+    // Filtri submit teeb API päringu ja uuendab URL-i.
     document.getElementById('filter-form').addEventListener('submit', event => {
         event.preventDefault();
         params.set('name', nameInput.value);
@@ -169,12 +178,14 @@ highlight_string(file_get_contents("ImportToXml.php"));
         fetchTable();
     });
 
+    // Näita/peida koodi blokk.
     $(document).ready(function(){
         $(".codeshowbut").click(function(){
             $(".codeshow").slideToggle("slow");
         });
     });
 
+    // Esmane renderdus.
     updateFormFromParams();
     fetchTable();
 </script>
