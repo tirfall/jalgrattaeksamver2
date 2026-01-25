@@ -5,13 +5,27 @@ body {
     margin: 0;
     padding: 20px;
 }
+
 h1 {
     text-align: center;
     color: #4CAF50;
 }
+
+.container {
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+.button-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+    margin-bottom: 20px;
+}
+
 .export-button {
-    display: block;
-    margin: 20px auto;
+    display: inline-block;
     padding: 12px 24px;
     background-color: #4CAF50;
     color: white;
@@ -19,32 +33,39 @@ h1 {
     border-radius: 5px;
     cursor: pointer;
     font-size: 16px;
+    text-decoration: none;
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
     transition: background-color 0.3s ease;
 }
+
 .export-button:hover {
     background-color: #45a049;
 }
+
 .back-button {
-    display: block;
-    margin: 20px auto;
+    display: inline-block;
     padding: 12px 24px;
     background-color: #B3B3B3;
     color: white;
-    border: none;
     border-radius: 5px;
-    cursor: pointer;
+    text-decoration: none;
     font-size: 16px;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-    transition: background-color 0.3s ease;
 }
+
 .back-button:hover {
     background-color: #A8A8A8;
 }
+
 .message {
     text-align: center;
     font-weight: bold;
 }
+
+.helper-text {
+    text-align: center;
+    margin-bottom: 10px;
+}
+
 table {
     width: 100%;
     border-collapse: collapse;
@@ -54,34 +75,33 @@ table {
     border-radius: 5px;
     overflow: hidden;
 }
-th, td {
+
+th,
+td {
     padding: 12px;
     text-align: left;
 }
+
 th {
     background-color: #4CAF50;
     color: white;
     font-weight: bold;
     text-transform: uppercase;
 }
+
 td {
     border-bottom: 1px solid #ddd;
 }
+
 td:last-child {
     text-align: center;
 }
-a {
-    color: #4CAF50;
-    text-decoration: none;
-    font-weight: bold;
-}
-a:hover {
-    text-decoration: underline;
-}
+
 form {
     text-align: center;
     margin-bottom: 20px;
 }
+
 input[type="text"] {
     padding: 8px 12px;
     font-size: 14px;
@@ -89,6 +109,7 @@ input[type="text"] {
     border-radius: 4px;
     margin-right: 10px;
 }
+
 button {
     padding: 8px 16px;
     background-color: #4CAF50;
@@ -98,6 +119,7 @@ button {
     cursor: pointer;
     font-size: 14px;
 }
+
 button:hover {
     background-color: #45a049;
 }

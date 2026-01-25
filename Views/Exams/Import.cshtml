@@ -1,0 +1,47 @@
+@{
+    ViewData["Title"] = "XML Import";
+}
+
+<h1>XML importimine</h1>
+
+<p class="helper-text">Lae üles XML fail, et importida eksamid andmebaasi.</p>
+
+<p id="message" class="message"></p>
+
+<form id="import-form" enctype="multipart/form-data">
+    <input class="export-button" type="file" name="xmlFile" accept=".xml" required>
+    <button class="export-button" type="submit">Impordi XML</button>
+</form>
+
+<a class="back-button" href="/Exams/Index">Tagasi</a>
+
+@section Scripts {
+<script>
+    const form = document.getElementById('import-form');
+    const message = document.getElementById('message');
+
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        message.textContent = '';
+        const formData = new FormData(form);
+
+        try {
+            const response = await fetch('/api/exams/import-xml', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await response.json();
+            if (!response.ok) {
+                message.style.color = 'red';
+                message.textContent = data.error || 'Import ebaõnnestus.';
+                return;
+            }
+            message.style.color = 'green';
+            message.textContent = data.message || 'Import õnnestus.';
+        } catch (error) {
+            message.style.color = 'red';
+            message.textContent = 'API päring ebaõnnestus.';
+        }
+    });
+</script>
+}

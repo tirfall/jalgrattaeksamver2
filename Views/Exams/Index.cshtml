@@ -1,28 +1,10 @@
-<?php
-declare(strict_types=1);
-?>
-<!DOCTYPE html>
-<html lang="et">
-<head>
-    <meta charset="UTF-8">
-    <title>Exam detailid</title>
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="https://code.jquery.com/ui/1.12.1/themes/base/jquery-ui.css">
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://code.jquery.com/ui/1.12.1/jquery-ui.min.js"></script>
-    <script>
-        $(function() {
-            $("#date").datepicker({
-                dateFormat: 'yy-mm-dd'
-            });
-        });
-    </script>
-</head>
-<body>
+@{
+    ViewData["Title"] = "Exam detailid";
+}
+
 <h1>Exam detailid</h1>
 
-<!-- Filtri vorm hoiab valitud väärtusi URL-is ja API päringus. -->
-<form id="filter-form" method="GET">
+<form id="filter-form" method="get">
     <div>
         <label for="name">Otsi nime järgi:</label>
         <input type="text" id="name" name="name" placeholder="Sisestage nimi...">
@@ -30,16 +12,17 @@ declare(strict_types=1);
     </div>
     <div style="margin-top: 1%">
         <label for="date">Filtreeri kuupäeva järgi:</label>
-        <input type="text" id="date" name="date" placeholder="Valige kuupäev...">
+        <input type="text" id="date" name="date" placeholder="Valige kuupäev (yyyy-mm-dd)">
         <button type="submit">Otsi</button>
     </div>
     <input type="hidden" id="sort" name="sort" value="id">
     <input type="hidden" id="order" name="order" value="asc">
 </form>
 
-<!-- Eksport ja import on seotud API endpointidega. -->
-<a class="export-button" href="api.php?action=export">Export to JSON</a>
-<a class="export-button" href="ImportToXml.php">Import to XML</a>
+<div class="button-row">
+    <a class="export-button" href="/api/exams/export-json">Export to JSON</a>
+    <a class="export-button" href="/Exams/Import">Import XML</a>
+</div>
 
 <table>
     <thead>
@@ -58,28 +41,7 @@ declare(strict_types=1);
 
 <p id="no-results" style="display:none;">Tulemusi ei leitud.</p>
 
-<button class="codeshowbut">Näita koodi</button>
-<pre class="codeshow" style="display:none">
-<h1>Eksamid.php</h1>
-<?php
-highlight_string(file_get_contents(__FILE__));
-?>
-</pre>
-
-<pre class="codeshow" style="display:none">
-<h1>api.php</h1>
-<?php
-highlight_string(file_get_contents("api.php"));
-?>
-</pre>
-
-<pre class="codeshow" style="display:none">
-<h1>ImportToXml.php</h1>
-<?php
-highlight_string(file_get_contents("ImportToXml.php"));
-?>
-</pre>
-
+@section Scripts {
 <script>
     // Loeme olemasolevad query parameetrid, et taastada filter/sort.
     const params = new URLSearchParams(window.location.search);
@@ -101,12 +63,11 @@ highlight_string(file_get_contents("ImportToXml.php"));
     // Koostame API URL-i vastavalt filtreerimisele ja sortimisele.
     function buildApiUrl() {
         const apiParams = new URLSearchParams();
-        apiParams.set('action', 'table');
         apiParams.set('name', nameInput.value);
         apiParams.set('date', dateInput.value);
         apiParams.set('sort', sortInput.value);
         apiParams.set('order', orderInput.value);
-        return `api.php?${apiParams.toString()}`;
+        return `/api/exams?${apiParams.toString()}`;
     }
 
     // Renderdame API-st saadud read tabelisse.
@@ -122,11 +83,11 @@ highlight_string(file_get_contents("ImportToXml.php"));
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td>${row.id}</td>
-                <td>${row.eksamiaeg}</td>
-                <td>${row.koht}</td>
-                <td>${row.eksamineerijanimi}</td>
-                <td>${row.opilanenimi}</td>
-                <td>${row.kestvus}</td>
+                <td>${row.examDate}</td>
+                <td>${row.location}</td>
+                <td>${row.examinerName}</td>
+                <td>${row.studentName}</td>
+                <td>${row.durationHours}</td>
                 <td>${row.email}</td>
             `;
             tableBody.appendChild(tr);
@@ -178,16 +139,8 @@ highlight_string(file_get_contents("ImportToXml.php"));
         fetchTable();
     });
 
-    // Näita/peida koodi blokk.
-    $(document).ready(function(){
-        $(".codeshowbut").click(function(){
-            $(".codeshow").slideToggle("slow");
-        });
-    });
-
     // Esmane renderdus.
     updateFormFromParams();
     fetchTable();
 </script>
-</body>
-</html>
+}
