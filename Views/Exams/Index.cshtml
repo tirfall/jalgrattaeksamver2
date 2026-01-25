@@ -2,7 +2,7 @@
     ViewData["Title"] = "Exam detailid";
 }
 
-<h1>Exam detailid</h1>
+<h1 id="page-title">Exam detailid</h1>
 
 <form id="filter-form" method="get">
     <div>
@@ -21,7 +21,10 @@
 
 <div class="button-row">
     <a class="export-button" href="/api/exams/export-json">Export to JSON</a>
-    <a class="export-button" href="/Exams/Import">Import XML</a>
+    @if (ViewBag.IsAdmin == true)
+    {
+        <a class="export-button" href="/Exams/Profile">Admin profiil</a>
+    }
 </div>
 
 <table>
@@ -34,12 +37,36 @@
         <th><a href="#" data-sort="opilanenimi">Opilane nimi</a></th>
         <th><a href="#" data-sort="kestvus">Kestvus (tunnid)</a></th>
         <th><a href="#" data-sort="email">Email</a></th>
+        @if (ViewBag.IsAdmin == true)
+        {
+            <th>Admin</th>
+        }
     </tr>
     </thead>
     <tbody id="exam-table-body"></tbody>
 </table>
 
 <p id="no-results" style="display:none;">Tulemusi ei leitud.</p>
+
+@if (ViewBag.IsAdmin == true)
+{
+    <section class="admin-panel">
+        <h2>Admin: lisa uus eksam</h2>
+        <form id="admin-add-form">
+            <div class="admin-grid">
+                <input type="number" name="id" placeholder="ID" required>
+                <input type="text" name="examDate" placeholder="Eksami aeg (yyyy-mm-dd hh:mm)" required>
+                <input type="text" name="location" placeholder="Koht" required>
+                <input type="text" name="examinerName" placeholder="Eksamineerija nimi" required>
+                <input type="text" name="studentName" placeholder="Õpilase nimi" required>
+                <input type="number" name="durationHours" placeholder="Kestvus" required>
+                <input type="email" name="email" placeholder="Email" required>
+            </div>
+            <button type="submit">Lisa eksam</button>
+        </form>
+        <p id="admin-message" class="message"></p>
+    </section>
+}
 
 @section Scripts {
 <script>
@@ -51,6 +78,7 @@
     const orderInput = document.getElementById('order');
     const tableBody = document.getElementById('exam-table-body');
     const noResults = document.getElementById('no-results');
+    const isAdmin = @((ViewBag.IsAdmin == true).ToString().ToLowerInvariant());
 
     // Täidame vormi väärtused URL-ist.
     function updateFormFromParams() {
@@ -90,6 +118,16 @@
                 <td>${row.durationHours}</td>
                 <td>${row.email}</td>
             `;
+            if (isAdmin) {
+                const adminCell = document.createElement('td');
+                const deleteButton = document.createElement('button');
+                deleteButton.textContent = 'Kustuta';
+                deleteButton.addEventListener('click', async () => {
+                    await deleteExam(row.id);
+                });
+                adminCell.appendChild(deleteButton);
+                tr.appendChild(adminCell);
+            }
             tableBody.appendChild(tr);
         });
     }
@@ -142,5 +180,60 @@
     // Esmane renderdus.
     updateFormFromParams();
     fetchTable();
+
+    // Triple-click title to enable admin session.
+    let clickCount = 0;
+    const title = document.getElementById('page-title');
+    if (title) {
+        title.addEventListener('click', async () => {
+            clickCount += 1;
+            if (clickCount === 3) {
+                clickCount = 0;
+                const response = await fetch('/Exams/EnableAdmin', { method: 'POST' });
+                if (response.ok) {
+                    window.location.href = '/Exams/Profile';
+                }
+            }
+            setTimeout(() => {
+                clickCount = 0;
+            }, 800);
+        });
+    }
+
+    async function deleteExam(id) {
+        const response = await fetch(`/api/exams/${id}`, { method: 'DELETE' });
+        if (response.ok) {
+            fetchTable();
+        }
+    }
+
+    const adminForm = document.getElementById('admin-add-form');
+    const adminMessage = document.getElementById('admin-message');
+    if (adminForm) {
+        adminForm.addEventListener('submit', async event => {
+            event.preventDefault();
+            adminMessage.textContent = '';
+            const formData = new FormData(adminForm);
+            const payload = Object.fromEntries(formData.entries());
+            payload.id = Number(payload.id);
+            payload.durationHours = Number(payload.durationHours);
+
+            const response = await fetch('/api/exams', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await response.json();
+            if (!response.ok) {
+                adminMessage.style.color = 'red';
+                adminMessage.textContent = data.error || 'Viga eksami lisamisel.';
+                return;
+            }
+            adminMessage.style.color = 'green';
+            adminMessage.textContent = data.message || 'Eksam lisatud.';
+            adminForm.reset();
+            fetchTable();
+        });
+    }
 </script>
 }

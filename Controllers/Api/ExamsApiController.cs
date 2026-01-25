@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
-using System.Xml.Linq;
 using ExamApp.Data;
 using ExamApp.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -9,18 +8,15 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ExamApp.Controllers.Api;
 
-// API endpoints for table data, JSON export and XML import.
+// API endpoints for table data and admin-managed JSON export/add/delete.
 [ApiController]
 [Route("api/exams")]
 public class ExamsApiController : ControllerBase
 {
     private readonly AppDbContext _db;
-    private readonly IWebHostEnvironment _environment;
-
-    public ExamsApiController(AppDbContext db, IWebHostEnvironment environment)
+    public ExamsApiController(AppDbContext db)
     {
         _db = db;
-        _environment = environment;
     }
 
     // GET /api/exams?name=&date=&sort=&order=
@@ -96,58 +92,68 @@ public class ExamsApiController : ControllerBase
         return File(bytes, "application/json", "eksamid.json");
     }
 
-    // POST /api/exams/import-xml
-    [HttpPost("import-xml")]
-    public async Task<IActionResult> ImportXml()
+    // POST /api/exams (admin only)
+    [HttpPost]
+    public async Task<IActionResult> CreateExam([FromBody] ExamRowDto payload)
     {
-        var xmlContent = await ReadXmlContentAsync();
-        if (string.IsNullOrWhiteSpace(xmlContent))
+        if (!IsAdmin())
         {
-            return BadRequest(new { error = "XML sisu ei leitud." });
+            return Forbid();
         }
 
-        XDocument document;
-        try
+        var exam = new Exam
         {
-            document = XDocument.Parse(xmlContent);
-        }
-        catch (Exception)
-        {
-            return BadRequest(new { error = "Vigane XML formaat." });
-        }
+            LegacyId = payload.Id,
+            ExamDate = ParseDate(payload.ExamDate),
+            Location = payload.Location,
+            ExaminerName = payload.ExaminerName,
+            StudentName = payload.StudentName,
+            DurationHours = payload.DurationHours,
+            Email = payload.Email
+        };
 
-        var root = document.Root;
-        if (root == null || root.Name != "eksamid")
-        {
-            return BadRequest(new { error = "XML juurelement peab olema <eksamid>." });
-        }
-
-        var exams = root.Elements("eksam").Select(SeedData.ParseExam).ToList();
-
-        _db.Exams.RemoveRange(_db.Exams);
+        _db.Exams.Add(exam);
         await _db.SaveChangesAsync();
-
-        _db.Exams.AddRange(exams);
-        await _db.SaveChangesAsync();
-
-        // Salvestame XML faili tagasi kettale, et algandmed oleksid sünkroonis.
-        var xmlPath = Path.Combine(_environment.ContentRootPath, "XML", "eksamid.xml");
-        Directory.CreateDirectory(Path.GetDirectoryName(xmlPath) ?? _environment.ContentRootPath);
-        await System.IO.File.WriteAllTextAsync(xmlPath, document.ToString());
-
-        return Ok(new { message = "XML import õnnestus!" });
+        return Ok(new { message = "Eksami lisamine õnnestus." });
     }
 
-    private async Task<string?> ReadXmlContentAsync()
+    // DELETE /api/exams/{id} (admin only)
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> DeleteExam(int id)
     {
-        if (Request.Form.Files.Count > 0)
+        if (!IsAdmin())
         {
-            var file = Request.Form.Files[0];
-            using var reader = new StreamReader(file.OpenReadStream(), Encoding.UTF8);
-            return await reader.ReadToEndAsync();
+            return Forbid();
         }
 
-        using var bodyReader = new StreamReader(Request.Body, Encoding.UTF8);
-        return await bodyReader.ReadToEndAsync();
+        var exam = await _db.Exams.FirstOrDefaultAsync(item => item.LegacyId == id);
+        if (exam == null)
+        {
+            return NotFound(new { error = "Eksamit ei leitud." });
+        }
+
+        _db.Exams.Remove(exam);
+        await _db.SaveChangesAsync();
+        return Ok(new { message = "Eksami kustutamine õnnestus." });
+    }
+
+    private bool IsAdmin()
+    {
+        return HttpContext.Session.GetString("IsAdmin") == "true";
+    }
+
+    private static DateTime ParseDate(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return DateTime.MinValue;
+        }
+
+        if (DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var date))
+        {
+            return date;
+        }
+
+        return DateTime.MinValue;
     }
 }

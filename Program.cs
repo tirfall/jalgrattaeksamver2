@@ -6,6 +6,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 // MVC + API.
 builder.Services.AddControllersWithViews();
+builder.Services.AddSession();
 
 // SQLite database connection.
 builder.Services.AddDbContext<AppDbContext>(options =>
@@ -31,6 +32,7 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 
 app.UseRouting();
+app.UseSession();
 
 app.MapControllerRoute(
     name: "default",

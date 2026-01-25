@@ -24,6 +24,27 @@ h1 {
     margin-bottom: 20px;
 }
 
+.admin-panel {
+    margin-top: 24px;
+    padding: 16px;
+    background-color: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.08);
+}
+
+.admin-panel h2 {
+    margin-top: 0;
+    color: #4CAF50;
+    text-align: center;
+}
+
+.admin-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
 .export-button {
     display: inline-block;
     padding: 12px 24px;
